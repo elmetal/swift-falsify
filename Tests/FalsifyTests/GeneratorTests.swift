@@ -138,7 +138,7 @@ import Testing
 
     @Test func oneOfUsesEveryAlternative() async {
         var seen: Set<Int> = []
-        await falsify(.oneOf(.just(1), .just(2), .just(3)), settings: settings) { number in
+        await falsify(.one(of: .just(1), .just(2), .just(3)), settings: settings) { number in
             seen.insert(number)
         }
         #expect(seen == [1, 2, 3])

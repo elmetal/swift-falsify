@@ -64,11 +64,11 @@ struct IntegerConstraints: Sendable {
 struct FloatConstraints: Sendable {
     var min: Double
     var max: Double
-    var allowNaN: Bool
+    var allowsNaN: Bool
 
     func permits(_ value: Double) -> Bool {
         if value.isNaN {
-            return allowNaN
+            return allowsNaN
         }
         return FloatOrdering.signAwareLessThanOrEqual(min, value)
             && FloatOrdering.signAwareLessThanOrEqual(value, max)

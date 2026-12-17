@@ -19,7 +19,7 @@ import Testing
 
     @Test func simplestValueRespectsBounds() {
         func simplest(_ min: Double, _ max: Double) -> Double {
-            FloatConstraints(min: min, max: max, allowNaN: false).simplest
+            FloatConstraints(min: min, max: max, allowsNaN: false).simplest
         }
         #expect(simplest(-10, 10) == 0)
         #expect(simplest(-10, 10).sign == .plus)
@@ -31,11 +31,11 @@ import Testing
     }
 
     @Test func signedZerosAreDistinguished() {
-        let nonNegative = FloatConstraints(min: 0.0, max: 1, allowNaN: false)
+        let nonNegative = FloatConstraints(min: 0.0, max: 1, allowsNaN: false)
         #expect(nonNegative.permits(0.0))
         #expect(!nonNegative.permits(-0.0))
         #expect(!nonNegative.permits(.nan))
-        let nonPositive = FloatConstraints(min: -1, max: -0.0, allowNaN: true)
+        let nonPositive = FloatConstraints(min: -1, max: -0.0, allowsNaN: true)
         #expect(nonPositive.permits(-0.0))
         #expect(!nonPositive.permits(0.0))
         #expect(nonPositive.permits(.nan))

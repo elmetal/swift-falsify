@@ -76,7 +76,7 @@ private func counterexample<A>(
     func equalValuesShrinkTogether(seed: UInt64) async {
         // Random search rarely draws equal values, so construct them.
         let pair = Generator.int(in: 0...100_000).flatMap { first in
-            Generator.oneOf(.just(first), .int(in: 0...100_000)).map { (first, $0) }
+            Generator.one(of: .just(first), .int(in: 0...100_000)).map { (first, $0) }
         }
         let result = await counterexample(pair, seed: seed) { $0.0 == $0.1 && $0.0 >= 50 }
         #expect(result?.0 == 50)
@@ -123,7 +123,8 @@ private func counterexample<A>(
     }
 
     @Test func oneOfShrinksTowardsFirstAlternative() async {
-        let generator = Generator.oneOf(.int(in: 100...200), .int(in: 0...50), .int(in: 300...400))
+        let generator = Generator.one(
+            of: .int(in: 100...200), .int(in: 0...50), .int(in: 300...400))
         #expect(await counterexample(generator) { _ in true } == 100)
         #expect(await counterexample(generator) { $0 < 100 } == 0)
     }

@@ -13,7 +13,7 @@ struct Span: Sendable {
     var end: Int
     var depth: Int
     /// Whether the generated value was thrown away, for example by a filter.
-    var discarded = false
+    var isDiscarded = false
 }
 
 /// A single run of a property, and the source of all values generated during it.
@@ -195,7 +195,7 @@ public final class TestCase {
     func stopSpan(discard: Bool = false, relabel: UInt64? = nil) {
         guard let index = openSpans.popLast() else { return }
         spans[index].end = nodes.count
-        spans[index].discarded = discard
+        spans[index].isDiscarded = discard
         if let relabel {
             spans[index].label = relabel
         }

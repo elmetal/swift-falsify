@@ -120,8 +120,8 @@ final class Shrinker {
         while true {
             var candidate: [Choice] = []
             var cursor = 0
-            for span in spans where span.discarded && span.start >= cursor && span.end > span.start
-            {
+            for span in spans
+            where span.isDiscarded && span.start >= cursor && span.end > span.start {
                 candidate += choices[cursor..<span.start]
                 cursor = span.end
             }

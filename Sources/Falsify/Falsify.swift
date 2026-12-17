@@ -45,19 +45,19 @@ public func falsify(
 /// ```
 ///
 /// - Parameters:
-///   - first: The generator of the property's input.
+///   - generator: The generator of the property's input.
 ///   - settings: Options such as the number of examples to test.
 ///   - sourceLocation: The location that failures are attributed to.
 ///   - property: The property to test. It must not depend on anything but its input.
-public func falsify<A>(
-    _ first: Generator<A>,
+public func falsify<Value>(
+    _ generator: Generator<Value>,
     settings: Settings = Settings(),
     sourceLocation: SourceLocation = #_sourceLocation,
-    _ property: @escaping (A) async throws -> Void
+    _ property: @escaping (Value) async throws -> Void
 ) async {
     await falsify(settings: settings, sourceLocation: sourceLocation) { testCase in
-        let a = try testCase.draw(first)
-        try await property(a)
+        let value = try testCase.draw(generator)
+        try await property(value)
     }
 }
 
@@ -71,17 +71,17 @@ public func falsify<A>(
 ///   - settings: Options such as the number of examples to test.
 ///   - sourceLocation: The location that failures are attributed to.
 ///   - property: The property to test. It must not depend on anything but its inputs.
-public func falsify<A, B>(
-    _ first: Generator<A>,
-    _ second: Generator<B>,
+public func falsify<First, Second>(
+    _ first: Generator<First>,
+    _ second: Generator<Second>,
     settings: Settings = Settings(),
     sourceLocation: SourceLocation = #_sourceLocation,
-    _ property: @escaping (A, B) async throws -> Void
+    _ property: @escaping (First, Second) async throws -> Void
 ) async {
     await falsify(settings: settings, sourceLocation: sourceLocation) { testCase in
-        let a = try testCase.draw(first)
-        let b = try testCase.draw(second)
-        try await property(a, b)
+        let first = try testCase.draw(first)
+        let second = try testCase.draw(second)
+        try await property(first, second)
     }
 }
 
@@ -96,19 +96,19 @@ public func falsify<A, B>(
 ///   - settings: Options such as the number of examples to test.
 ///   - sourceLocation: The location that failures are attributed to.
 ///   - property: The property to test. It must not depend on anything but its inputs.
-public func falsify<A, B, C>(
-    _ first: Generator<A>,
-    _ second: Generator<B>,
-    _ third: Generator<C>,
+public func falsify<First, Second, Third>(
+    _ first: Generator<First>,
+    _ second: Generator<Second>,
+    _ third: Generator<Third>,
     settings: Settings = Settings(),
     sourceLocation: SourceLocation = #_sourceLocation,
-    _ property: @escaping (A, B, C) async throws -> Void
+    _ property: @escaping (First, Second, Third) async throws -> Void
 ) async {
     await falsify(settings: settings, sourceLocation: sourceLocation) { testCase in
-        let a = try testCase.draw(first)
-        let b = try testCase.draw(second)
-        let c = try testCase.draw(third)
-        try await property(a, b, c)
+        let first = try testCase.draw(first)
+        let second = try testCase.draw(second)
+        let third = try testCase.draw(third)
+        try await property(first, second, third)
     }
 }
 
@@ -124,21 +124,21 @@ public func falsify<A, B, C>(
 ///   - settings: Options such as the number of examples to test.
 ///   - sourceLocation: The location that failures are attributed to.
 ///   - property: The property to test. It must not depend on anything but its inputs.
-public func falsify<A, B, C, D>(
-    _ first: Generator<A>,
-    _ second: Generator<B>,
-    _ third: Generator<C>,
-    _ fourth: Generator<D>,
+public func falsify<First, Second, Third, Fourth>(
+    _ first: Generator<First>,
+    _ second: Generator<Second>,
+    _ third: Generator<Third>,
+    _ fourth: Generator<Fourth>,
     settings: Settings = Settings(),
     sourceLocation: SourceLocation = #_sourceLocation,
-    _ property: @escaping (A, B, C, D) async throws -> Void
+    _ property: @escaping (First, Second, Third, Fourth) async throws -> Void
 ) async {
     await falsify(settings: settings, sourceLocation: sourceLocation) { testCase in
-        let a = try testCase.draw(first)
-        let b = try testCase.draw(second)
-        let c = try testCase.draw(third)
-        let d = try testCase.draw(fourth)
-        try await property(a, b, c, d)
+        let first = try testCase.draw(first)
+        let second = try testCase.draw(second)
+        let third = try testCase.draw(third)
+        let fourth = try testCase.draw(fourth)
+        try await property(first, second, third, fourth)
     }
 }
 
@@ -157,22 +157,22 @@ public func falsify<A, B, C, D>(
 ///   - settings: Options such as the number of examples to test.
 ///   - sourceLocation: The location that failures are attributed to.
 ///   - property: The property to test. It must not depend on anything but its inputs.
-public func falsify<A, B, C, D, E>(
-    _ first: Generator<A>,
-    _ second: Generator<B>,
-    _ third: Generator<C>,
-    _ fourth: Generator<D>,
-    _ fifth: Generator<E>,
+public func falsify<First, Second, Third, Fourth, Fifth>(
+    _ first: Generator<First>,
+    _ second: Generator<Second>,
+    _ third: Generator<Third>,
+    _ fourth: Generator<Fourth>,
+    _ fifth: Generator<Fifth>,
     settings: Settings = Settings(),
     sourceLocation: SourceLocation = #_sourceLocation,
-    _ property: @escaping (A, B, C, D, E) async throws -> Void
+    _ property: @escaping (First, Second, Third, Fourth, Fifth) async throws -> Void
 ) async {
     await falsify(settings: settings, sourceLocation: sourceLocation) { testCase in
-        let a = try testCase.draw(first)
-        let b = try testCase.draw(second)
-        let c = try testCase.draw(third)
-        let d = try testCase.draw(fourth)
-        let e = try testCase.draw(fifth)
-        try await property(a, b, c, d, e)
+        let first = try testCase.draw(first)
+        let second = try testCase.draw(second)
+        let third = try testCase.draw(third)
+        let fourth = try testCase.draw(fourth)
+        let fifth = try testCase.draw(fifth)
+        try await property(first, second, third, fourth, fifth)
     }
 }

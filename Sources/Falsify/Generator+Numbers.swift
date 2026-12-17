@@ -82,7 +82,7 @@ extension Generator where Value == Double {
     /// - Returns: A generator of floating-point values in `range`.
     public static func double(in range: ClosedRange<Double>) -> Generator<Double> {
         let constraints = FloatConstraints(
-            min: range.lowerBound, max: range.upperBound, allowNaN: false)
+            min: range.lowerBound, max: range.upperBound, allowsNaN: false)
         return Generator(label: Label.float) { testCase in
             try testCase.drawFloat(constraints)
         }
@@ -101,7 +101,7 @@ extension Generator where Value == Double {
         allowInfinity: Bool = true
     ) -> Generator<Double> {
         let bound = allowInfinity ? Double.infinity : Double.greatestFiniteMagnitude
-        let constraints = FloatConstraints(min: -bound, max: bound, allowNaN: allowNaN)
+        let constraints = FloatConstraints(min: -bound, max: bound, allowsNaN: allowNaN)
         return Generator(label: Label.float) { testCase in
             try testCase.drawFloat(constraints)
         }
@@ -133,7 +133,7 @@ extension Generator where Value == Float {
     public static func float(allowNaN: Bool = true, allowInfinity: Bool = true) -> Generator<Float>
     {
         let bound = Double(allowInfinity ? Float.infinity : Float.greatestFiniteMagnitude)
-        let constraints = FloatConstraints(min: -bound, max: bound, allowNaN: allowNaN)
+        let constraints = FloatConstraints(min: -bound, max: bound, allowsNaN: allowNaN)
         return Generator(label: Label.float) { testCase in
             Float(try testCase.drawFloat(constraints))
         }

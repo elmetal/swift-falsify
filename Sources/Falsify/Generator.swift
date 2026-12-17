@@ -98,8 +98,8 @@ extension Generator {
     /// - Parameter generators: The alternatives, simplest first. Counterexamples shrink towards
     ///   earlier alternatives.
     /// - Returns: A generator of the values of the alternatives.
-    public static func oneOf(_ generators: Generator<Value>...) -> Generator<Value> {
-        oneOf(generators)
+    public static func one(of generators: Generator<Value>...) -> Generator<Value> {
+        one(of: generators)
     }
 
     /// A generator that picks one of the given generators and draws from it.
@@ -107,8 +107,8 @@ extension Generator {
     /// - Parameter generators: The alternatives, simplest first. Counterexamples shrink towards
     ///   earlier alternatives. Must not be empty.
     /// - Returns: A generator of the values of the alternatives.
-    public static func oneOf(_ generators: [Generator<Value>]) -> Generator<Value> {
-        precondition(!generators.isEmpty, "oneOf requires at least one generator")
+    public static func one(of generators: [Generator<Value>]) -> Generator<Value> {
+        precondition(!generators.isEmpty, "one(of:) requires at least one generator")
         let constraints = IntegerConstraints(min: 0, max: Int128(generators.count - 1))
         return Generator(label: Label.oneOf) { testCase in
             let index = Int(try testCase.drawInteger(constraints))
