@@ -122,13 +122,13 @@ extension Generator {
     /// - Parameter alternatives: The weighted alternatives, simplest first. Weights must not be
     ///   negative and at least one must be positive.
     /// - Returns: A generator of the values of the alternatives.
-    public static func frequency(
+    public static func weighted(
         _ alternatives: (weight: Int, generator: Generator<Value>)...
     ) -> Generator<Value> {
         let alternatives = alternatives.filter { $0.weight != 0 }
         precondition(
-            alternatives.allSatisfy { $0.weight > 0 }, "frequency requires non-negative weights")
-        precondition(!alternatives.isEmpty, "frequency requires at least one positive weight")
+            alternatives.allSatisfy { $0.weight > 0 }, "weighted requires non-negative weights")
+        precondition(!alternatives.isEmpty, "weighted requires at least one positive weight")
         let generators = alternatives.map(\.generator)
         var limits: [Int128] = []
         var total: Int128 = 0
@@ -137,7 +137,7 @@ extension Generator {
             limits.append(total)
         }
         let constraints = IntegerConstraints(min: 0, max: total - 1)
-        return Generator(label: Label.frequency) { [limits] testCase in
+        return Generator(label: Label.weighted) { [limits] testCase in
             let ticket = try testCase.drawInteger(constraints)
             let index = limits.firstIndex { ticket < $0 } ?? limits.count - 1
             return try testCase.draw(generators[index])
@@ -150,8 +150,8 @@ extension Generator where Value: Sendable {
     ///
     /// - Parameter value: The value to produce.
     /// - Returns: A generator of `value`.
-    public static func just(_ value: Value) -> Generator<Value> {
-        Generator(label: Label.just) { _ in value }
+    public static func constant(_ value: Value) -> Generator<Value> {
+        Generator(label: Label.constant) { _ in value }
     }
 
     /// A generator that picks an element of a collection.

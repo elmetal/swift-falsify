@@ -38,7 +38,7 @@ Generator.double()
 Generator.string(of: .asciiLetters, count: 1...12)
 Generator.array(of: .bool(), count: ..<10)
 Generator.dictionary(keys: .int(), values: .string())
-Generator.one(of: .just(0), .int(in: 100...200))
+Generator.one(of: .constant(0), .int(in: 100...200))
 Generator.int().map { $0 * 2 }.filter { $0 != 4 }
 ```
 

@@ -111,7 +111,8 @@ import Testing
 
     @Test func combinatorsCompose() async {
         let point = Generator.zip(.int(in: 0...9), .bool(), .element(of: ["x", "y"]))
-        let weighted = Generator.frequency((3, .just(1)), (1, .int(in: 10...20)), (0, .just(-1)))
+        let biased = Generator.weighted(
+            (3, .constant(1)), (1, .int(in: 10...20)), (0, .constant(-1)))
         let even = Generator.int(in: 0...100).map { $0 * 2 }.filter { $0 != 4 }
         let sortedPair = Generator<(Int, Int)> { testCase in
             let low = try testCase.draw(.int(in: 0...100))
@@ -121,12 +122,12 @@ import Testing
         var sawNil = false
         var sawSome = false
         await falsify(
-            point, weighted, even, sortedPair, Generator.int().optional(), settings: settings
+            point, biased, even, sortedPair, Generator.int().optional(), settings: settings
         ) {
-            point, weighted, even, pair, optional in
+            point, biased, even, pair, optional in
             #expect((0...9).contains(point.0))
             #expect(["x", "y"].contains(point.2))
-            #expect(weighted == 1 || (10...20).contains(weighted))
+            #expect(biased == 1 || (10...20).contains(biased))
             #expect(even.isMultiple(of: 2) && even != 4)
             #expect(pair.0 <= pair.1)
             sawNil = sawNil || optional == nil
@@ -138,7 +139,8 @@ import Testing
 
     @Test func oneOfUsesEveryAlternative() async {
         var seen: Set<Int> = []
-        await falsify(.one(of: .just(1), .just(2), .just(3)), settings: settings) { number in
+        await falsify(.one(of: .constant(1), .constant(2), .constant(3)), settings: settings) {
+            number in
             seen.insert(number)
         }
         #expect(seen == [1, 2, 3])

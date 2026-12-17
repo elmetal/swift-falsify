@@ -5,13 +5,13 @@
 /// one array.
 enum Label {
     static let custom = named("custom")
-    static let just = named("just")
+    static let constant = named("constant")
     static let map = named("map")
     static let flatMap = named("flatMap")
     static let filter = named("filter")
     static let zip = named("zip")
     static let oneOf = named("oneOf")
-    static let frequency = named("frequency")
+    static let weighted = named("weighted")
     static let element = named("element")
     static let integer = named("integer")
     static let boolean = named("boolean")
