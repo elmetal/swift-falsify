@@ -1,0 +1,184 @@
+/// A generator of random values of one type.
+///
+/// Generators are built from the static factory methods on `Gen`, such as `int(in:)` and
+/// `array(of:count:)`, and refined with combinators such as ``map(_:)`` and ``filter(_:)``:
+///
+/// ```swift
+/// let evenNumbers = Gen.int(in: 0...1000).map { $0 * 2 }
+/// let names = Gen.string(of: .asciiLetters, count: 1...12)
+/// ```
+///
+/// There is no separate shrinking logic to write: counterexamples are simplified by shrinking the
+/// random choices a generator made, so every value a generator can produce shrinks to another value
+/// the same generator can produce.
+public struct Gen<Value>: Sendable {
+    let label: UInt64
+    let generate: @Sendable (TestCase) throws -> Value
+
+    init(label: UInt64, _ generate: @escaping @Sendable (TestCase) throws -> Value) {
+        self.label = label
+        self.generate = generate
+    }
+
+    /// Creates a generator from a function that draws values from a test case.
+    ///
+    /// Use this to compose generators imperatively when combinators become awkward:
+    ///
+    /// ```swift
+    /// let sortedPair = Gen<(Int, Int)> { testCase in
+    ///     let low = try testCase.draw(.int(in: 0...100))
+    ///     let high = try testCase.draw(.int(in: low...100))
+    ///     return (low, high)
+    /// }
+    /// ```
+    ///
+    /// - Parameter generate: A function that produces a value using only draws from the test case it
+    ///   receives as its source of randomness.
+    public init(_ generate: @escaping @Sendable (TestCase) throws -> Value) {
+        self.init(label: Label.custom, generate)
+    }
+
+    /// Returns a generator that transforms the values of this generator.
+    ///
+    /// - Parameter transform: A function applied to every generated value.
+    /// - Returns: A generator of the transformed values.
+    public func map<NewValue>(
+        _ transform: @escaping @Sendable (Value) -> NewValue
+    ) -> Gen<NewValue> {
+        Gen<NewValue>(label: Label.mix(label, Label.map)) { testCase in
+            transform(try generate(testCase))
+        }
+    }
+
+    /// Returns a generator that uses each value of this generator to choose the generator to draw
+    /// the final value from.
+    ///
+    /// - Parameter transform: A function that returns the generator to continue with.
+    /// - Returns: A generator of the values of the generators returned by `transform`.
+    public func flatMap<NewValue>(
+        _ transform: @escaping @Sendable (Value) -> Gen<NewValue>
+    ) -> Gen<NewValue> {
+        Gen<NewValue>(label: Label.mix(label, Label.flatMap)) { testCase in
+            try testCase.draw(transform(try testCase.draw(self)))
+        }
+    }
+
+    /// Returns a generator that only produces the values of this generator that satisfy a predicate.
+    ///
+    /// A test case is discarded when a few consecutive values fail the predicate, so use a filter
+    /// only when most values pass. Otherwise construct acceptable values directly, for example with
+    /// ``map(_:)``.
+    ///
+    /// - Parameter isIncluded: A predicate that returns `true` for acceptable values.
+    /// - Returns: A generator of the values for which `isIncluded` returns `true`.
+    public func filter(_ isIncluded: @escaping @Sendable (Value) -> Bool) -> Gen<Value> {
+        Gen(label: Label.mix(label, Label.filter)) { testCase in
+            for _ in 0..<3 {
+                if let value = try testCase.draw(self, keepingIf: isIncluded) {
+                    return value
+                }
+            }
+            throw testCase.stop(.invalid)
+        }
+    }
+
+    /// Returns a generator that produces either `nil` or a value of this generator.
+    ///
+    /// - Returns: A generator of optional values that shrinks towards `nil`.
+    public func optional() -> Gen<Value?> {
+        Gen<Value?>(label: Label.mix(label, Label.optional)) { testCase in
+            try testCase.drawBoolean(probability: 0.9) ? try testCase.draw(self) : nil
+        }
+    }
+}
+
+extension Gen {
+    /// A generator that picks one of the given generators and draws from it.
+    ///
+    /// - Parameter generators: The alternatives, simplest first. Counterexamples shrink towards
+    ///   earlier alternatives.
+    /// - Returns: A generator of the values of the alternatives.
+    public static func oneOf(_ generators: Gen<Value>...) -> Gen<Value> {
+        oneOf(generators)
+    }
+
+    /// A generator that picks one of the given generators and draws from it.
+    ///
+    /// - Parameter generators: The alternatives, simplest first. Counterexamples shrink towards
+    ///   earlier alternatives. Must not be empty.
+    /// - Returns: A generator of the values of the alternatives.
+    public static func oneOf(_ generators: [Gen<Value>]) -> Gen<Value> {
+        precondition(!generators.isEmpty, "oneOf requires at least one generator")
+        let constraints = IntegerConstraints(min: 0, max: Int128(generators.count - 1))
+        return Gen(label: Label.oneOf) { testCase in
+            let index = Int(try testCase.drawInteger(constraints))
+            return try testCase.draw(generators[index])
+        }
+    }
+
+    /// A generator that picks one of the given generators with a probability proportional to its
+    /// weight and draws from it.
+    ///
+    /// - Parameter alternatives: The weighted alternatives, simplest first. Weights must not be
+    ///   negative and at least one must be positive.
+    /// - Returns: A generator of the values of the alternatives.
+    public static func frequency(_ alternatives: (weight: Int, generator: Gen<Value>)...) -> Gen<
+        Value
+    > {
+        let alternatives = alternatives.filter { $0.weight != 0 }
+        precondition(
+            alternatives.allSatisfy { $0.weight > 0 }, "frequency requires non-negative weights")
+        precondition(!alternatives.isEmpty, "frequency requires at least one positive weight")
+        let generators = alternatives.map(\.generator)
+        var limits: [Int128] = []
+        var total: Int128 = 0
+        for alternative in alternatives {
+            total += Int128(alternative.weight)
+            limits.append(total)
+        }
+        let constraints = IntegerConstraints(min: 0, max: total - 1)
+        return Gen(label: Label.frequency) { [limits] testCase in
+            let ticket = try testCase.drawInteger(constraints)
+            let index = limits.firstIndex { ticket < $0 } ?? limits.count - 1
+            return try testCase.draw(generators[index])
+        }
+    }
+}
+
+extension Gen where Value: Sendable {
+    /// A generator that always produces the same value.
+    ///
+    /// - Parameter value: The value to produce.
+    /// - Returns: A generator of `value`.
+    public static func just(_ value: Value) -> Gen<Value> {
+        Gen(label: Label.just) { _ in value }
+    }
+
+    /// A generator that picks an element of a collection.
+    ///
+    /// - Parameter elements: The elements to pick from, simplest first. Must not be empty.
+    /// - Returns: A generator of the elements of the collection that shrinks towards its first
+    ///   element.
+    public static func element(of elements: some Collection<Value> & Sendable) -> Gen<Value> {
+        precondition(!elements.isEmpty, "element(of:) requires a non-empty collection")
+        let constraints = IntegerConstraints(min: 0, max: Int128(elements.count - 1))
+        return Gen(label: Label.element) { testCase in
+            let offset = Int(try testCase.drawInteger(constraints))
+            return elements[elements.index(elements.startIndex, offsetBy: offset)]
+        }
+    }
+}
+
+extension Gen {
+    /// A generator of tuples that draws one value from each of the given generators.
+    ///
+    /// - Parameter generators: The generators of the tuple's elements.
+    /// - Returns: A generator of tuples of the generated values.
+    public static func zip<each Element>(
+        _ generators: repeat Gen<each Element>
+    ) -> Gen<Value> where Value == (repeat each Element) {
+        Gen(label: Label.zip) { testCase in
+            (repeat try testCase.draw(each generators))
+        }
+    }
+}
