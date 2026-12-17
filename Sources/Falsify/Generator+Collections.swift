@@ -79,7 +79,7 @@ struct Repetition {
     }
 }
 
-extension Gen {
+extension Generator {
     /// A generator of arrays.
     ///
     /// Arrays shrink by losing elements and by shrinking the elements that remain.
@@ -89,11 +89,11 @@ extension Gen {
     ///   - count: The acceptable number of elements, such as `1...`, `..<10` or `2...5`.
     /// - Returns: A generator of arrays whose size is in `count`.
     public static func array<Element>(
-        of element: Gen<Element>,
+        of element: Generator<Element>,
         count: some RangeExpression<Int> = 0...
-    ) -> Gen<Value> where Value == [Element] {
+    ) -> Generator<Value> where Value == [Element] {
         let (minCount, maxCount) = Repetition.bounds(count)
-        return Gen(label: Label.mix(Label.array, element.label)) { testCase in
+        return Generator(label: Label.mix(Label.array, element.label)) { testCase in
             var repetition = Repetition(testCase, min: minCount, max: maxCount)
             var result: [Element] = []
             while try repetition.more() {
@@ -110,9 +110,9 @@ extension Gen {
     ///   - count: The number of elements.
     /// - Returns: A generator of arrays with exactly `count` elements.
     public static func array<Element>(
-        of element: Gen<Element>,
+        of element: Generator<Element>,
         count: Int
-    ) -> Gen<Value> where Value == [Element] {
+    ) -> Generator<Value> where Value == [Element] {
         array(of: element, count: count...count)
     }
 
@@ -126,11 +126,11 @@ extension Gen {
     ///   - count: The acceptable number of elements, such as `1...`, `..<10` or `2...5`.
     /// - Returns: A generator of sets whose size is in `count`.
     public static func set<Element: SendableMetatype>(
-        of element: Gen<Element>,
+        of element: Generator<Element>,
         count: some RangeExpression<Int> = 0...
-    ) -> Gen<Value> where Value == Set<Element> {
+    ) -> Generator<Value> where Value == Set<Element> {
         let (minCount, maxCount) = Repetition.bounds(count)
-        return Gen(label: Label.mix(Label.set, element.label)) { testCase in
+        return Generator(label: Label.mix(Label.set, element.label)) { testCase in
             var repetition = Repetition(testCase, min: minCount, max: maxCount)
             var result: Set<Element> = []
             while try repetition.more() {
@@ -150,9 +150,9 @@ extension Gen {
     ///   - count: The number of elements.
     /// - Returns: A generator of sets with exactly `count` elements.
     public static func set<Element: SendableMetatype>(
-        of element: Gen<Element>,
+        of element: Generator<Element>,
         count: Int
-    ) -> Gen<Value> where Value == Set<Element> {
+    ) -> Generator<Value> where Value == Set<Element> {
         set(of: element, count: count...count)
     }
 
@@ -167,13 +167,13 @@ extension Gen {
     ///   - count: The acceptable number of entries, such as `1...`, `..<10` or `2...5`.
     /// - Returns: A generator of dictionaries whose size is in `count`.
     public static func dictionary<Key: SendableMetatype, Element>(
-        keys: Gen<Key>,
-        values: Gen<Element>,
+        keys: Generator<Key>,
+        values: Generator<Element>,
         count: some RangeExpression<Int> = 0...
-    ) -> Gen<Value> where Value == [Key: Element] {
+    ) -> Generator<Value> where Value == [Key: Element] {
         let (minCount, maxCount) = Repetition.bounds(count)
         let label = Label.mix(Label.dictionary, Label.mix(keys.label, values.label))
-        return Gen(label: label) { testCase in
+        return Generator(label: label) { testCase in
             var repetition = Repetition(testCase, min: minCount, max: maxCount)
             var result: [Key: Element] = [:]
             while try repetition.more() {
@@ -189,7 +189,7 @@ extension Gen {
     }
 }
 
-extension Gen {
+extension Generator {
     /// A generator of dictionaries with a fixed number of entries.
     ///
     /// - Parameters:
@@ -199,15 +199,15 @@ extension Gen {
     ///   - count: The number of entries.
     /// - Returns: A generator of dictionaries with exactly `count` entries.
     public static func dictionary<Key: SendableMetatype, Element>(
-        keys: Gen<Key>,
-        values: Gen<Element>,
+        keys: Generator<Key>,
+        values: Generator<Element>,
         count: Int
-    ) -> Gen<Value> where Value == [Key: Element] {
+    ) -> Generator<Value> where Value == [Key: Element] {
         dictionary(keys: keys, values: values, count: count...count)
     }
 }
 
-extension Gen where Value == [UInt8] {
+extension Generator where Value == [UInt8] {
     /// A generator of byte sequences.
     ///
     /// Byte sequences shrink towards shorter sequences of smaller bytes. Compared to an array of
@@ -215,10 +215,10 @@ extension Gen where Value == [UInt8] {
     ///
     /// - Parameter count: The acceptable number of bytes, such as `1...`, `..<10` or `2...5`.
     /// - Returns: A generator of byte arrays whose size is in `count`.
-    public static func bytes(count: some RangeExpression<Int> = 0...) -> Gen<[UInt8]> {
+    public static func bytes(count: some RangeExpression<Int> = 0...) -> Generator<[UInt8]> {
         let (minCount, maxCount) = Repetition.bounds(count)
         let constraints = BytesConstraints(minSize: minCount, maxSize: maxCount)
-        return Gen(label: Label.bytes) { testCase in
+        return Generator(label: Label.bytes) { testCase in
             try testCase.drawBytes(constraints)
         }
     }
@@ -227,7 +227,7 @@ extension Gen where Value == [UInt8] {
     ///
     /// - Parameter count: The number of bytes.
     /// - Returns: A generator of byte arrays with exactly `count` bytes.
-    public static func bytes(count: Int) -> Gen<[UInt8]> {
+    public static func bytes(count: Int) -> Generator<[UInt8]> {
         bytes(count: count...count)
     }
 }

@@ -7,8 +7,8 @@ import Testing
 
     @Test func integersStayInRange() async {
         await falsify(
-            .int(in: -5...5), .int(in: 10..<20), Gen<UInt8>.integer(in: 250...255),
-            Gen<Int64>.integer(), Gen<UInt64>.integer(in: (.max - 3)...(.max)),
+            .int(in: -5...5), .int(in: 10..<20), Generator<UInt8>.integer(in: 250...255),
+            Generator<Int64>.integer(), Generator<UInt64>.integer(in: (.max - 3)...(.max)),
             settings: settings
         ) { small, halfOpen, byte, _, large in
             #expect((-5...5).contains(small))
@@ -110,17 +110,19 @@ import Testing
     }
 
     @Test func combinatorsCompose() async {
-        let point = Gen.zip(.int(in: 0...9), .bool(), .element(of: ["x", "y"]))
-        let weighted = Gen.frequency((3, .just(1)), (1, .int(in: 10...20)), (0, .just(-1)))
-        let even = Gen.int(in: 0...100).map { $0 * 2 }.filter { $0 != 4 }
-        let sortedPair = Gen<(Int, Int)> { testCase in
+        let point = Generator.zip(.int(in: 0...9), .bool(), .element(of: ["x", "y"]))
+        let weighted = Generator.frequency((3, .just(1)), (1, .int(in: 10...20)), (0, .just(-1)))
+        let even = Generator.int(in: 0...100).map { $0 * 2 }.filter { $0 != 4 }
+        let sortedPair = Generator<(Int, Int)> { testCase in
             let low = try testCase.draw(.int(in: 0...100))
             let high = try testCase.draw(.int(in: low...100))
             return (low, high)
         }
         var sawNil = false
         var sawSome = false
-        await falsify(point, weighted, even, sortedPair, Gen.int().optional(), settings: settings) {
+        await falsify(
+            point, weighted, even, sortedPair, Generator.int().optional(), settings: settings
+        ) {
             point, weighted, even, pair, optional in
             #expect((0...9).contains(point.0))
             #expect(["x", "y"].contains(point.2))

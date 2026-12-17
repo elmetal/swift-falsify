@@ -6,7 +6,7 @@ private struct Falsified: Error {}
 
 /// Searches for a value that satisfies the predicate and returns the simplest one found.
 private func counterexample<A>(
-    _ generator: Gen<A>,
+    _ generator: Generator<A>,
     seed: UInt64 = 1,
     failsWhen predicate: @escaping (A) -> Bool
 ) async -> A? {
@@ -36,8 +36,8 @@ private func counterexample<A>(
     }
 
     @Test func unsignedIntegerShrinks() async {
-        #expect(await counterexample(Gen<UInt8>.integer()) { $0 >= 200 } == 200)
-        #expect(await counterexample(Gen<UInt64>.integer()) { $0 > 1 << 40 } == (1 << 40) + 1)
+        #expect(await counterexample(Generator<UInt8>.integer()) { $0 >= 200 } == 200)
+        #expect(await counterexample(Generator<UInt64>.integer()) { $0 > 1 << 40 } == (1 << 40) + 1)
     }
 
     @Test(arguments: [1, 2, 3, 42, 0xDEAD_BEEF] as [UInt64])
@@ -66,7 +66,7 @@ private func counterexample<A>(
 
     @Test(arguments: [1, 2, 3, 42, 0xDEAD_BEEF] as [UInt64])
     func sumShrinksByRedistribution(seed: UInt64) async {
-        let pair = Gen.zip(.int(in: 0...1000), .int(in: 0...1000))
+        let pair = Generator.zip(.int(in: 0...1000), .int(in: 0...1000))
         let result = await counterexample(pair, seed: seed) { $0.0 + $0.1 >= 100 }
         #expect(result?.0 == 0)
         #expect(result?.1 == 100)
@@ -75,8 +75,8 @@ private func counterexample<A>(
     @Test(arguments: [1, 2, 3, 42, 0xDEAD_BEEF] as [UInt64])
     func equalValuesShrinkTogether(seed: UInt64) async {
         // Random search rarely draws equal values, so construct them.
-        let pair = Gen.int(in: 0...100_000).flatMap { first in
-            Gen.oneOf(.just(first), .int(in: 0...100_000)).map { (first, $0) }
+        let pair = Generator.int(in: 0...100_000).flatMap { first in
+            Generator.oneOf(.just(first), .int(in: 0...100_000)).map { (first, $0) }
         }
         let result = await counterexample(pair, seed: seed) { $0.0 == $0.1 && $0.0 >= 50 }
         #expect(result?.0 == 50)
@@ -85,8 +85,8 @@ private func counterexample<A>(
 
     @Test(arguments: [1, 2, 3, 42, 0xDEAD_BEEF] as [UInt64])
     func dependentLengthShrinks(seed: UInt64) async {
-        let generator = Gen.int(in: 0...20).flatMap { count in
-            Gen.array(of: .int(in: 0...9), count: count)
+        let generator = Generator.int(in: 0...20).flatMap { count in
+            Generator.array(of: .int(in: 0...9), count: count)
         }
         let result = await counterexample(generator, seed: seed) { $0.count >= 3 }
         #expect(result == [0, 0, 0])
@@ -118,12 +118,12 @@ private func counterexample<A>(
     }
 
     @Test func filteredValuesStayFiltered() async {
-        let even = Gen.int(in: 0...10_000).filter { $0.isMultiple(of: 2) }
+        let even = Generator.int(in: 0...10_000).filter { $0.isMultiple(of: 2) }
         #expect(await counterexample(even) { $0 >= 101 } == 102)
     }
 
     @Test func oneOfShrinksTowardsFirstAlternative() async {
-        let generator = Gen.oneOf(.int(in: 100...200), .int(in: 0...50), .int(in: 300...400))
+        let generator = Generator.oneOf(.int(in: 100...200), .int(in: 0...50), .int(in: 300...400))
         #expect(await counterexample(generator) { _ in true } == 100)
         #expect(await counterexample(generator) { $0 < 100 } == 0)
     }
@@ -139,8 +139,8 @@ private func counterexample<A>(
     }
 
     @Test func optionalShrinksToNil() async {
-        #expect(await counterexample(Gen.int().optional()) { _ in true } == .some(nil))
-        #expect(await counterexample(Gen.int().optional()) { $0 != nil } == .some(0))
+        #expect(await counterexample(Generator.int().optional()) { _ in true } == .some(nil))
+        #expect(await counterexample(Generator.int().optional()) { $0 != nil } == .some(0))
     }
 
     @Test func drawnValuesShrink() async {

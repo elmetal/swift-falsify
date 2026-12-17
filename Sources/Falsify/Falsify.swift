@@ -50,7 +50,7 @@ public func falsify(
 ///   - sourceLocation: The location that failures are attributed to.
 ///   - property: The property to test. It must not depend on anything but its input.
 public func falsify<A>(
-    _ first: Gen<A>,
+    _ first: Generator<A>,
     settings: Settings = Settings(),
     sourceLocation: SourceLocation = #_sourceLocation,
     _ property: @escaping (A) async throws -> Void
@@ -72,8 +72,8 @@ public func falsify<A>(
 ///   - sourceLocation: The location that failures are attributed to.
 ///   - property: The property to test. It must not depend on anything but its inputs.
 public func falsify<A, B>(
-    _ first: Gen<A>,
-    _ second: Gen<B>,
+    _ first: Generator<A>,
+    _ second: Generator<B>,
     settings: Settings = Settings(),
     sourceLocation: SourceLocation = #_sourceLocation,
     _ property: @escaping (A, B) async throws -> Void
@@ -97,9 +97,9 @@ public func falsify<A, B>(
 ///   - sourceLocation: The location that failures are attributed to.
 ///   - property: The property to test. It must not depend on anything but its inputs.
 public func falsify<A, B, C>(
-    _ first: Gen<A>,
-    _ second: Gen<B>,
-    _ third: Gen<C>,
+    _ first: Generator<A>,
+    _ second: Generator<B>,
+    _ third: Generator<C>,
     settings: Settings = Settings(),
     sourceLocation: SourceLocation = #_sourceLocation,
     _ property: @escaping (A, B, C) async throws -> Void
@@ -125,10 +125,10 @@ public func falsify<A, B, C>(
 ///   - sourceLocation: The location that failures are attributed to.
 ///   - property: The property to test. It must not depend on anything but its inputs.
 public func falsify<A, B, C, D>(
-    _ first: Gen<A>,
-    _ second: Gen<B>,
-    _ third: Gen<C>,
-    _ fourth: Gen<D>,
+    _ first: Generator<A>,
+    _ second: Generator<B>,
+    _ third: Generator<C>,
+    _ fourth: Generator<D>,
     settings: Settings = Settings(),
     sourceLocation: SourceLocation = #_sourceLocation,
     _ property: @escaping (A, B, C, D) async throws -> Void
@@ -146,7 +146,7 @@ public func falsify<A, B, C, D>(
 ///
 /// Properties are tested as described for the overload that takes one generator. To test a
 /// property of more than five values, draw them from a ``TestCase`` or combine generators with
-/// ``Gen/zip(_:)``.
+/// ``Generator/zip(_:)``.
 ///
 /// - Parameters:
 ///   - first: The generator of the property's first input.
@@ -158,11 +158,11 @@ public func falsify<A, B, C, D>(
 ///   - sourceLocation: The location that failures are attributed to.
 ///   - property: The property to test. It must not depend on anything but its inputs.
 public func falsify<A, B, C, D, E>(
-    _ first: Gen<A>,
-    _ second: Gen<B>,
-    _ third: Gen<C>,
-    _ fourth: Gen<D>,
-    _ fifth: Gen<E>,
+    _ first: Generator<A>,
+    _ second: Generator<B>,
+    _ third: Generator<C>,
+    _ fourth: Generator<D>,
+    _ fifth: Generator<E>,
     settings: Settings = Settings(),
     sourceLocation: SourceLocation = #_sourceLocation,
     _ property: @escaping (A, B, C, D, E) async throws -> Void

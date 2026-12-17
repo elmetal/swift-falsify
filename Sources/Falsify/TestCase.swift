@@ -79,7 +79,7 @@ public final class TestCase {
     /// - Returns: The generated value.
     /// - Throws: An error that ends the test case when no acceptable value can be produced. Let it
     ///   propagate out of the property.
-    public func draw<Value>(_ generator: Gen<Value>) throws -> Value {
+    public func draw<Value>(_ generator: Generator<Value>) throws -> Value {
         let depth = openSpans.count
         startSpan(label: generator.label)
         do {
@@ -210,7 +210,7 @@ public final class TestCase {
     }
 
     /// Draws a value and marks its span as discarded when it fails the predicate.
-    func draw<Value>(_ generator: Gen<Value>, keepingIf isIncluded: (Value) -> Bool) throws
+    func draw<Value>(_ generator: Generator<Value>, keepingIf isIncluded: (Value) -> Bool) throws
         -> Value?
     {
         let depth = openSpans.count

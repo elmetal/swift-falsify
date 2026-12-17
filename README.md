@@ -30,16 +30,16 @@ Reproduce with: Settings(seed: 0x9650A9DEBB50CF33)
 
 ## Generators
 
-Generators are values of type `Gen<Value>`:
+Generators are values of type `Generator<Value>`:
 
 ```swift
-Gen.int(in: 0...100)
-Gen.double()
-Gen.string(of: .asciiLetters, count: 1...12)
-Gen.array(of: .bool(), count: ..<10)
-Gen.dictionary(keys: .int(), values: .string())
-Gen.oneOf(.just(0), .int(in: 100...200))
-Gen.int().map { $0 * 2 }.filter { $0 != 4 }
+Generator.int(in: 0...100)
+Generator.double()
+Generator.string(of: .asciiLetters, count: 1...12)
+Generator.array(of: .bool(), count: ..<10)
+Generator.dictionary(keys: .int(), values: .string())
+Generator.oneOf(.just(0), .int(in: 100...200))
+Generator.int().map { $0 * 2 }.filter { $0 != 4 }
 ```
 
 A property can also draw values while it runs, including values that depend on earlier draws:
