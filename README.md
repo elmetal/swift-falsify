@@ -42,6 +42,19 @@ Generator.one(of: .constant(0), .int(in: 100...200))
 Generator.int().map { $0 * 2 }.filter { $0 != 4 }
 ```
 
+A chain that starts with a dot, such as `.int().map { … }`, only compiles when `map` keeps the type
+of the values. To produce another type where the context expects a generator, write the base type
+out or use the static `map(_:_:)`:
+
+```swift
+enum Command { case push(Int), pop }
+
+let commands: Generator<Command> = .one(
+    of: .map(.int(in: 0...9)) { .push($0) },
+    .constant(.pop)
+)
+```
+
 A property can also draw values while it runs, including values that depend on earlier draws:
 
 ```swift
