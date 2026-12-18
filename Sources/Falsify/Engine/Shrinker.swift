@@ -362,7 +362,8 @@ final class Shrinker {
         guard let first = indices.first, first < nodes.count else { return }
         let node = nodes[first]
         guard !node.wasForced, !node.isSimplest else { return }
-        if await replace(indices, with: node.constraints.simplest) {
+        let simplest = node.constraints.simplest
+        if node.value != simplest, await replace(indices, with: simplest) {
             return
         }
 

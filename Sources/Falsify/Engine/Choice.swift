@@ -215,8 +215,17 @@ struct ChoiceNode: Sendable {
         constraints.key(for: value)
     }
 
+    /// Whether the value is known to come first in the shrink order of its constraints.
+    ///
+    /// The simplest float of a range that contains neither zero nor an integer is an endpoint, which
+    /// need not be first in the shrink order, so such values are never reported as simplest.
     var isSimplest: Bool {
-        value == constraints.simplest
+        guard value == constraints.simplest else { return false }
+        if case .float(let bits) = value {
+            let float = Double(bitPattern: bits)
+            return float == float.rounded(.towardZero)
+        }
+        return true
     }
 }
 

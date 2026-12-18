@@ -99,6 +99,16 @@ private func counterexample<A>(
         #expect(await counterexample(.double(in: 0...1), seed: seed) { $0 > 0 && $0 < 1 } == 0.5)
     }
 
+    /// Without zero or an integer in range, the endpoint a search starts from is not the simplest
+    /// value, so it still has to shrink.
+    @Test(arguments: [1, 2, 3, 42, 0xDEAD_BEEF] as [UInt64])
+    func doubleShrinksAwayFromNonIntegralEndpoint(seed: UInt64) async {
+        #expect(await counterexample(.double(in: 0.3...0.9), seed: seed) { _ in true } == 0.5)
+        #expect(await counterexample(.double(in: 1.1...1.9), seed: seed) { _ in true } == 1.5)
+        #expect(await counterexample(.double(in: -0.9 ... -0.3), seed: seed) { _ in true } == -0.5)
+        #expect(await counterexample(.float(in: 0.3...0.9), seed: seed) { _ in true } == 0.5)
+    }
+
     @Test(arguments: [1, 2, 3, 42, 0xDEAD_BEEF] as [UInt64])
     func stringShrinksToSimplestCharacters(seed: UInt64) async {
         let result = await counterexample(.string(), seed: seed) { $0.unicodeScalars.count >= 3 }
