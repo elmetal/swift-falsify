@@ -9,7 +9,12 @@ final class Shrinker {
     private(set) var shrinks = 0
 
     private var choices: [Choice]
-    private var attempted: Set<[Choice]> = []
+    /// The hash values of the candidates tried so far.
+    ///
+    /// Keeping the candidates themselves would cost memory proportional to their length for every
+    /// attempt, which adds up to gigabytes for long choice sequences. A hash collision only makes
+    /// the shrinker skip a candidate it has not actually tried.
+    private var attempted: Set<Int> = []
     /// The result of the most recent candidate that was actually run.
     private var lastExecution: Execution?
     private let maxShrinks: Int
@@ -33,7 +38,7 @@ final class Shrinker {
     private var spans: [Span] { best.spans }
 
     private var isExhausted: Bool {
-        shrinks >= maxShrinks || ContinuousClock.now >= deadline
+        shrinks >= maxShrinks || ContinuousClock.now >= deadline || Task.isCancelled
     }
 
     /// Runs shrink passes until none of them makes progress.
@@ -62,7 +67,7 @@ final class Shrinker {
         if candidate == choices {
             return true
         }
-        guard !isExhausted, attempted.insert(candidate).inserted else {
+        guard !isExhausted, attempted.insert(candidate.hashValue).inserted else {
             return false
         }
         let execution = await run(candidate)

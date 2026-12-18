@@ -31,6 +31,10 @@ struct Span: Sendable {
 ///
 /// Values drawn this way shrink exactly like values produced by generators passed to `falsify`.
 ///
+/// A test case is limited in size: the numbers, Booleans, string scalars and bytes drawn during one
+/// run of a property may add up to about 8,000. A test case that needs more is discarded, and a
+/// property whose test cases are mostly too large is reported as such.
+///
 /// A test case belongs to the property invocation that received it. Do not store it or use it from
 /// concurrently running tasks.
 public final class TestCase {

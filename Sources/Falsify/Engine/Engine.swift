@@ -60,6 +60,10 @@ struct Engine {
                 try await property(testCase)
             } catch let interrupt as Interrupt {
                 testCase.stop(interrupt)
+            } catch is CancellationError where Task.isCancelled {
+                // The task running the property was cancelled, which says nothing about the
+                // property itself.
+                testCase.stop(.invalid)
             } catch {
                 outcome.didThrow = true
                 // A failed `#require` has already recorded its issue.
@@ -71,10 +75,16 @@ struct Engine {
         testCase.freeze()
 
         let status: Status
-        switch testCase.interrupt {
-        case .overrun: status = .overrun
-        case .invalid: status = .invalid
-        case nil: status = failureCount > 0 || outcome.didThrow ? .interesting : .valid
+        if failureCount > 0 || outcome.didThrow {
+            // A failure stands even when the test case was discarded or ran out of choices
+            // afterwards: the property had already failed on the values drawn up to that point.
+            status = .interesting
+        } else {
+            switch testCase.interrupt {
+            case .overrun: status = .overrun
+            case .invalid: status = .invalid
+            case nil: status = .valid
+            }
         }
         return Execution(
             status: status, nodes: testCase.nodes, spans: testCase.spans,
@@ -91,7 +101,9 @@ struct Engine {
         let maxAttempts = overflow ? Int.max : attemptLimit
         var result = SearchResult(seed: seed)
         var failure: Execution?
-        while result.validCount < settings.maxExamples, result.attempts < maxAttempts {
+        while result.validCount < settings.maxExamples, result.attempts < maxAttempts,
+            !Task.isCancelled
+        {
             // The simplest test case comes first: if it fails there is nothing left to shrink.
             let testCase = TestCase(
                 extends: result.attempts == 0 ? .simplest : .random(seed: generator.next()))
@@ -103,6 +115,8 @@ struct Engine {
             }
             if execution.status == .valid {
                 result.validCount += 1
+            } else if execution.status == .overrun {
+                result.overrunCount += 1
             }
         }
         guard let failure else {
@@ -125,8 +139,10 @@ struct Engine {
     func run() async {
         let result = await search()
         guard let counterexample = result.counterexample else {
-            reportShortfall(
-                validCount: result.validCount, attempts: result.attempts, seed: result.seed)
+            // A cancelled search stopped early on purpose, so falling short is not worth reporting.
+            if !Task.isCancelled {
+                reportShortfall(result)
+            }
             return
         }
 
@@ -138,6 +154,9 @@ struct Engine {
         if final.status == .interesting {
             message = "Property falsified after \(counted(result.validCount + 1, "test"))"
             message += " and \(counted(result.shrinks, "shrink"))."
+        } else if Task.isCancelled {
+            message = "Property failed while searching for a counterexample, but the task was"
+            message += " cancelled before the counterexample could be replayed."
         } else {
             message = "Property failed while searching for a counterexample, but passed when the"
             message += " counterexample was replayed. The property is probably not deterministic."
@@ -152,18 +171,37 @@ struct Engine {
         Issue.record(Comment(rawValue: message), sourceLocation: sourceLocation)
     }
 
-    private func reportShortfall(validCount: Int, attempts: Int, seed: UInt64) {
+    private func reportShortfall(_ result: SearchResult) {
+        let validCount = result.validCount
         guard validCount < settings.maxExamples else { return }
-        var message =
-            "Only \(validCount) of \(counted(attempts, "generated test case")) satisfied the"
-        message += " property's assumptions and filters"
+        // Test cases are lost for two unrelated reasons, which call for different remedies.
+        let overrunCount = result.overrunCount
+        let discardedCount = result.attempts - validCount - overrunCount
+        let sizeLimit = "the size limit of \(TestCase.maxCost) choices per test case"
+
+        var message = "Only \(validCount) of \(counted(result.attempts, "generated test case"))"
+        if overrunCount == 0 {
+            message += " satisfied the property's assumptions and filters"
+        } else if discardedCount == 0 {
+            message += " stayed within \(sizeLimit)"
+        } else {
+            message += " could be used: \(discardedCount) did not satisfy the property's"
+            message += " assumptions and filters and \(overrunCount) exceeded \(sizeLimit)"
+        }
         if validCount == 0 {
             message += ", so the property was never tested."
         } else {
             message += ", fewer than the \(settings.maxExamples) requested."
         }
-        message += " Generate acceptable values directly instead of discarding unacceptable ones."
-        message += "\nReproduce with: Settings(seed: \(Self.format(seed: seed)))"
+        if discardedCount > 0 || overrunCount == 0 {
+            message +=
+                " Generate acceptable values directly instead of discarding unacceptable ones."
+        }
+        if overrunCount > 0 {
+            message += " Generate smaller values, for example shorter collections, strings or byte"
+            message += " sequences: every number, Boolean, string scalar and byte is one choice."
+        }
+        message += "\nReproduce with: Settings(seed: \(Self.format(seed: result.seed)))"
         Issue.record(
             Comment(rawValue: message), severity: validCount == 0 ? .error : .warning,
             sourceLocation: sourceLocation)
@@ -185,6 +223,8 @@ struct SearchResult {
     var validCount = 0
     /// The number of test cases generated, including discarded ones.
     var attempts = 0
+    /// The number of test cases that needed more choices than a test case may make.
+    var overrunCount = 0
     /// The simplest failing test case, if the property failed.
     var counterexample: Execution?
     /// The number of times the counterexample was replaced by a simpler one.

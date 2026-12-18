@@ -126,6 +126,77 @@ private func message(of issue: Issue?) -> String {
         #expect(message(of: recorded.first).contains("never tested"))
     }
 
+    @Test func failureBeforeAssumptionIsReported() async {
+        let recorded = await issues {
+            await falsify(.int(in: 0...100)) { number in
+                #expect(number.isMultiple(of: 2))
+                try assume(number.isMultiple(of: 2))
+            }
+        }
+        // The expectation of the final replay, followed by the summary.
+        #expect(recorded.count == 2)
+        #expect(message(of: recorded.last).contains("#1: 1\n"))
+    }
+
+    @Test func oversizedTestCasesAreReportedAsTooLarge() async {
+        let recorded = await issues {
+            await falsify(.bytes(count: TestCase.maxCost), settings: Settings(maxExamples: 5)) {
+                _ in
+            }
+        }
+        #expect(recorded.count == 1)
+        #expect(recorded.first?.isFailure == true)
+        let summary = message(of: recorded.first)
+        #expect(summary.contains("never tested"))
+        #expect(summary.contains("size limit of \(TestCase.maxCost) choices"))
+        #expect(!summary.contains("assumptions"))
+    }
+
+    @Test(arguments: [true, false])
+    func cancellationEndsTheSearchQuietly(observesCancellation: Bool) async {
+        let runs = Mutex(0)
+        let recorded = await Task {
+            await issues {
+                await falsify(.int(), settings: Settings(maxExamples: 1000)) { _ in
+                    let count = runs.withLock { count in
+                        count += 1
+                        return count
+                    }
+                    if count == 10 {
+                        withUnsafeCurrentTask { $0?.cancel() }
+                    }
+                    if observesCancellation {
+                        try Task.checkCancellation()
+                    }
+                }
+            }
+        }.value
+        #expect(recorded.isEmpty)
+        #expect(runs.withLock { $0 } == 10)
+    }
+
+    @Test func cancellationEndsShrinking() async {
+        struct Failure: Error {}
+        let runsAfterCancellation = Mutex(0)
+        let (foundCounterexample, shrinks) = await Task {
+            let engine = Engine(settings: Settings(seed: 1), sourceLocation: #_sourceLocation) {
+                testCase in
+                if Task.isCancelled {
+                    runsAfterCancellation.withLock { $0 += 1 }
+                }
+                if try testCase.draw(.int(in: 0...10_000)) >= 500 {
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    throw Failure()
+                }
+            }
+            let result = await engine.search()
+            return (result.counterexample != nil, result.shrinks)
+        }.value
+        #expect(foundCounterexample)
+        #expect(shrinks == 0)
+        #expect(runsAfterCancellation.withLock { $0 } == 0)
+    }
+
     @Test func rarelySatisfiedAssumptionIsAWarning() async {
         let recorded = await issues {
             await falsify(.int(in: 0...99), settings: Settings(maxExamples: 100, seed: 3)) {
