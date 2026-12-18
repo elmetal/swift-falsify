@@ -40,6 +40,11 @@ public struct Generator<Value>: Sendable {
 
     /// Returns a generator that transforms the values of this generator.
     ///
+    /// An implicit member chain such as `.int().map { … }` looks up `int()` on the contextual type,
+    /// so it only compiles when the transformed values have the same type. Where the context expects
+    /// another type, write the base type out, `Generator.int().map { … }`, or use
+    /// ``map(_:_:)``.
+    ///
     /// - Parameter transform: A function applied to every generated value.
     /// - Returns: A generator of the transformed values.
     public func map<NewValue>(
@@ -93,6 +98,31 @@ public struct Generator<Value>: Sendable {
 }
 
 extension Generator {
+    /// A generator that transforms the values of another generator.
+    ///
+    /// This is the same as `source.map(transform)`, in a form that can start with a dot where the
+    /// context expects a generator of another type, such as an argument of `one(of:)`:
+    ///
+    /// ```swift
+    /// enum Command { case push(Int), pop }
+    ///
+    /// let commands: Generator<Command> = .one(
+    ///     of: .map(.int(in: 0...9)) { .push($0) },
+    ///     .constant(.pop)
+    /// )
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - source: The generator whose values to transform.
+    ///   - transform: A function applied to every generated value.
+    /// - Returns: A generator of the transformed values.
+    public static func map<Source>(
+        _ source: Generator<Source>,
+        _ transform: @escaping @Sendable (Source) -> Value
+    ) -> Generator<Value> {
+        source.map(transform)
+    }
+
     /// A generator that picks one of the given generators and draws from it.
     ///
     /// - Parameter generators: The alternatives, simplest first. Counterexamples shrink towards

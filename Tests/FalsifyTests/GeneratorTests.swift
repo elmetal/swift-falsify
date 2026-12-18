@@ -145,4 +145,20 @@ import Testing
         }
         #expect(seen == [1, 2, 3])
     }
+
+    @Test func staticMapStartsAnImplicitMemberChain() async {
+        enum Command: Hashable, Sendable {
+            case push(Int)
+            case pop
+        }
+        let commands: Generator<Command> = .one(
+            of: .map(.int(in: 0...1)) { .push($0) },
+            .constant(.pop)
+        )
+        var seen: Set<Command> = []
+        await falsify(commands, settings: settings) { command in
+            seen.insert(command)
+        }
+        #expect(seen == [.push(0), .push(1), .pop])
+    }
 }
